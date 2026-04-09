@@ -32,7 +32,7 @@ describe('generateChirp', () => {
     for (let i = 1; i < 1024; i++) {
       const hz = binToHz(i);
       const power = mags[i] ** 2;
-      if (hz >= 17500 && hz <= 22500) {
+      if (hz >= SONAR.chirpStartHz - 500 && hz <= SONAR.chirpEndHz + 500) {
         inBand += power;
       } else {
         outBand += power;

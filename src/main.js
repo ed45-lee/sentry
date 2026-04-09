@@ -2,7 +2,7 @@ import { SonarPipeline } from './sonar/pipeline.js';
 import { PresenceStateMachine, State } from './presence/state-machine.js';
 import { SentryEscalation, Level } from './sentry/escalation.js';
 import { Dashboard } from './viz/dashboard.js';
-import { PRESENCE, SENTRY } from './config.js';
+import { SONAR, PRESENCE, SENTRY } from './config.js';
 
 const pipeline = new SonarPipeline();
 const presence = new PresenceStateMachine(PRESENCE);
@@ -16,15 +16,73 @@ const btnStart = document.getElementById('btn-start');
 const btnStop = document.getElementById('btn-stop');
 const btnSentry = document.getElementById('btn-sentry');
 
-// --- Sentry actions ---
+// =============================================================
+// DEBUG API — window.S exposes everything for programmatic control
+// =============================================================
+const debugLog = [];      // circular buffer of last 200 readings
+const MAX_LOG = 200;
+
+window.S = {
+  pipeline,
+  presence,
+  sentry,
+  config: { SONAR, PRESENCE, SENTRY },
+
+  // Start sonar — returns promise
+  async start(rateHz = SENTRY.level0RateHz) {
+    await pipeline.start();
+    pipeline.setChirpRate(rateHz);
+    btnStart.disabled = true;
+    btnStop.disabled = false;
+    return 'started at ' + rateHz + ' Hz';
+  },
+
+  stop() {
+    pipeline.stop();
+    btnStart.disabled = false;
+    return 'stopped';
+  },
+
+  setRate(hz) {
+    pipeline.setChirpRate(hz);
+    return 'rate set to ' + hz;
+  },
+
+  // Get last N readings as JSON string (for CDP retrieval)
+  readings(n = 10) {
+    return JSON.stringify(debugLog.slice(-n));
+  },
+
+  // Get single latest reading
+  latest() {
+    return JSON.stringify(debugLog[debugLog.length - 1] || null);
+  },
+
+  // Get state summary
+  state() {
+    return JSON.stringify({
+      presence: presence.state,
+      sentryLevel: sentry.level,
+      readingCount: debugLog.length,
+      lastReading: debugLog[debugLog.length - 1] || null,
+    });
+  },
+
+  // Raw spectrum of last reading (for analysis)
+  spectrum() {
+    const last = debugLog[debugLog.length - 1];
+    if (!last) return '[]';
+    return JSON.stringify(last._spectrum);
+  },
+
+  // Clear log
+  clear() { debugLog.length = 0; return 'cleared'; },
+};
+
+// =============================================================
+// Sentry actions
+// =============================================================
 sentry.onAction((action) => {
-  console.log('[SENTRY]', action.type, action);
-
-  const line = document.createElement('div');
-  line.style.color = '#ff4444';
-  line.textContent = `[SENTRY ${new Date(action.timestamp).toLocaleTimeString()}] ${action.type}`;
-  readingsEl.prepend(line);
-
   switch (action.type) {
     case 'ramp_chirp_rate':
       pipeline.setChirpRate(action.rate);
@@ -36,16 +94,12 @@ sentry.onAction((action) => {
       document.body.style.background = '#ff0000';
       setTimeout(() => { document.body.style.background = '#0a0a0a'; }, 200);
       break;
-    case 'capture_photo':
-      statusEl.textContent = 'SENTRY: Capturing photo...';
-      break;
-    case 'send_alert':
-      statusEl.textContent = 'SENTRY: Alert sent!';
-      break;
   }
 });
 
-// --- Presence transitions → UI + sentry ---
+// =============================================================
+// Presence transitions → UI + sentry
+// =============================================================
 presence.onTransition((from, to, ts) => {
   stateEl.textContent = to;
   stateEl.className = `state-badge state-${to}`;
@@ -58,57 +112,65 @@ presence.onTransition((from, to, ts) => {
   sentry.update(to, ts);
 });
 
-// --- Sonar readings → presence + dashboard ---
+// =============================================================
+// Sonar readings → debug log + presence + dashboard
+// =============================================================
 pipeline.onReading((reading) => {
+  // Build compact debug record
+  const record = {
+    t: Math.round(reading.timestamp),
+    ranges: reading.ranges.map(r => ({ r: +r.range.toFixed(3), p: +r.power.toFixed(1) })),
+    motion: reading.motion ? {
+      moving: reading.motion.motion,
+      targets: reading.motion.targets.map(t => ({
+        r: +t.range.toFixed(3),
+        v: +t.velocity.toFixed(2),
+        appeared: t.appeared,
+      })),
+      disappeared: reading.motion.disappeared,
+    } : null,
+    state: presence.state,
+    sentry: sentry.level,
+  };
+
+  // Store raw spectrum bins (first 80) for debugging
+  if (reading.spectrum) {
+    record._spectrum = Array.from(reading.spectrum.slice(0, 80)).map(v => +v.toFixed(2));
+  }
+
+  debugLog.push(record);
+  if (debugLog.length > MAX_LOG) debugLog.shift();
+
+  // Feed presence FSM
   if (reading.motion) {
     presence.update(reading.motion, reading.timestamp);
   }
+
+  // Draw
   dashboard.draw(reading, presence.state);
 
+  // Update status
   if (reading.ranges.length > 0) {
     const closest = reading.ranges[0];
-    statusEl.textContent = `Closest: ${closest.range.toFixed(2)}m | Power: ${closest.power.toFixed(0)} | State: ${presence.state} | Sentry: L${sentry.level}`;
+    statusEl.textContent = `${closest.range.toFixed(2)}m p=${closest.power.toFixed(0)} | ${presence.state} | L${sentry.level}`;
   } else {
-    statusEl.textContent = `No targets | State: ${presence.state} | Sentry: L${sentry.level}`;
+    statusEl.textContent = `-- | ${presence.state} | L${sentry.level}`;
   }
 });
 
-// --- Sentry tick (time-based escalation) ---
+// Sentry tick
 setInterval(() => sentry.tick(performance.now()), 1000);
 
-// --- Controls ---
-btnStart.addEventListener('click', async () => {
-  try {
-    await pipeline.start();
-    pipeline.setChirpRate(SENTRY.level0RateHz);
-    statusEl.textContent = 'Sonar active — scanning at 0.5 Hz';
-    btnStart.disabled = true;
-    btnStop.disabled = false;
-    btnSentry.disabled = false;
-  } catch (err) {
-    statusEl.textContent = `Error: ${err.message}`;
-    console.error(err);
-  }
-});
-
-btnStop.addEventListener('click', () => {
-  pipeline.stop();
-  statusEl.textContent = 'Stopped.';
-  btnStart.disabled = false;
-  btnStop.disabled = true;
-  btnSentry.disabled = true;
-});
-
+// =============================================================
+// UI Controls (kept for manual use, but debug API is primary)
+// =============================================================
+btnStart.addEventListener('click', () => window.S.start());
+btnStop.addEventListener('click', () => window.S.stop());
 btnSentry.addEventListener('click', () => {
   pipeline.setChirpRate(SENTRY.level1RateHz);
-  statusEl.textContent = 'SENTRY MODE ACTIVE — scanning at 10 Hz';
-  btnSentry.textContent = 'Sentry Active';
-  btnSentry.style.borderColor = '#ff4444';
-  btnSentry.style.color = '#ff4444';
   btnSentry.disabled = true;
 });
 
-// --- Alarm ---
 function playAlarm() {
   if (!pipeline.ctx) return;
   const osc = pipeline.ctx.createOscillator();

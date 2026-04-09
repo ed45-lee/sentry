@@ -24,7 +24,7 @@ export function generateChirp(config) {
   for (let i = 0; i < N; i++) {
     const t = i / sampleRate;
     const phase = 2 * Math.PI * (f0 * t + (chirpRate / 2) * t * t);
-    samples[i] = Math.sin(phase);
+    samples[i] = (config.chirpAmplitude ?? 1) * Math.sin(phase);
   }
 
   return samples;

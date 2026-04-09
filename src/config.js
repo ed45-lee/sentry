@@ -1,12 +1,13 @@
 // FMCW sonar parameters — single source of truth
 export const SONAR = {
   sampleRate: 48000,       // Hz — Web Audio default on most devices
-  chirpStartHz: 18000,     // Hz — lower bound of chirp sweep
-  chirpEndHz: 22000,       // Hz — upper bound of chirp sweep
-  bandwidthHz: 4000,       // Hz — chirpEnd - chirpStart
+  chirpStartHz: 20000,     // Hz — above human hearing threshold
+  chirpEndHz: 23000,       // Hz — below Nyquist (24kHz) with margin
+  bandwidthHz: 3000,       // Hz — chirpEnd - chirpStart
   chirpDurationMs: 20,     // ms — duration of one chirp
   guardIntervalMs: 30,     // ms — silence after chirp to capture echoes
   speedOfSound: 343,       // m/s — at ~20°C sea level
+  chirpAmplitude: 0.08,    // low amplitude — inaudible, detectable at <2m
 };
 
 // Derived constants (computed once)

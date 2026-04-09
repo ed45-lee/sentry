@@ -1,8 +1,8 @@
 /**
- * Frame-to-frame motion detection via range differencing.
+ * Frame-to-frame motion detection with persistence filtering.
  *
- * Tracks targets across consecutive frames and computes
- * radial velocity from change in range over the frame interval.
+ * A target must appear in at least `confirmFrames` consecutive frames
+ * before being reported. This eliminates single-frame noise ghosts.
  *
  * Positive velocity = moving away from phone.
  * Negative velocity = moving toward phone.
@@ -12,6 +12,12 @@ export class MotionDetector {
     this.config = config;
     this.prevFrame = null;
     this.frameIntervalMs = config.chirpDurationMs + config.guardIntervalMs;
+
+    // Persistence filter: track how many consecutive frames each target appears
+    this.confirmFrames = 2;     // require 2 consecutive detections
+    this._streak = 0;           // consecutive frames with any target
+    this._emptyStreak = 0;      // consecutive frames with NO target
+    this._confirmedPresent = false; // have we confirmed a real target?
   }
 
   /**
@@ -24,13 +30,35 @@ export class MotionDetector {
 
     if (prev === null) return null;
 
-    const dt = this.frameIntervalMs / 1000;
-    const targets = [];
-
-    if (ranges.length === 0 && prev.length > 0) {
-      return { motion: true, targets: [], disappeared: true };
+    // Update streaks
+    if (ranges.length > 0) {
+      this._streak++;
+      this._emptyStreak = 0;
+    } else {
+      this._emptyStreak++;
+      this._streak = 0;
     }
 
+    const dt = this.frameIntervalMs / 1000;
+
+    // Target disappeared — check if confirmed target has been gone long enough
+    if (ranges.length === 0) {
+      if (this._confirmedPresent && this._emptyStreak >= this.confirmFrames) {
+        this._confirmedPresent = false;
+        return { motion: true, targets: [], disappeared: true };
+      }
+      return { motion: false, targets: [], disappeared: false };
+    }
+
+    // Not enough consecutive frames — suppress until confirmed
+    if (this._streak < this.confirmFrames) {
+      return { motion: false, targets: [], disappeared: false };
+    }
+
+    // Confirmed: target persisted across enough frames
+    this._confirmedPresent = true;
+
+    const targets = [];
     for (const curr of ranges) {
       const match = this._findClosest(prev, curr.range);
 
@@ -39,13 +67,12 @@ export class MotionDetector {
           range: curr.range,
           power: curr.power,
           velocity: 0,
-          appeared: true,
+          appeared: !this._confirmedPresent, // only "appeared" on first confirmation
         });
         continue;
       }
 
       const velocity = (curr.range - match.range) / dt;
-
       targets.push({
         range: curr.range,
         power: curr.power,
