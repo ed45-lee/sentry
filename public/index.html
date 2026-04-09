@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sonar Sentry</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      background: #0a0a0a;
+      color: #e0e0e0;
+      padding: 20px;
+    }
+    h1 { color: #00ff88; margin-bottom: 10px; font-size: 1.4em; }
+    .status { margin: 10px 0; font-size: 0.9em; color: #888; }
+    .controls { margin: 15px 0; display: flex; align-items: center; gap: 10px; }
+    button {
+      background: #1a1a2e;
+      color: #00ff88;
+      border: 1px solid #00ff88;
+      padding: 8px 20px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    button:hover { background: #00ff8822; }
+    button:disabled { opacity: 0.3; cursor: not-allowed; }
+    #dashboard {
+      margin-top: 20px;
+      border: 1px solid #222;
+      background: #111;
+      width: 100%;
+      max-width: 800px;
+    }
+    .readings {
+      margin-top: 15px;
+      font-size: 0.85em;
+      max-height: 200px;
+      overflow-y: auto;
+      background: #111;
+      padding: 10px;
+      border: 1px solid #222;
+      max-width: 800px;
+    }
+    .state-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 3px;
+      font-weight: bold;
+      font-size: 1.1em;
+    }
+    .state-AWAY { background: #333; color: #888; }
+    .state-APPROACHING { background: #ff880033; color: #ff8800; }
+    .state-PRESENT { background: #00ff8833; color: #00ff88; }
+    .state-LEAVING { background: #ff440033; color: #ff4444; }
+  </style>
+</head>
+<body>
+  <h1>SONAR SENTRY</h1>
+  <p class="status" id="status">Ready. Click Start to begin ultrasonic scanning.</p>
+
+  <div class="controls">
+    <button id="btn-start">Start Sonar</button>
+    <button id="btn-stop" disabled>Stop</button>
+    <button id="btn-sentry" disabled>Sentry Mode</button>
+    <span class="state-badge state-AWAY" id="state-badge">AWAY</span>
+  </div>
+
+  <canvas id="dashboard" width="800" height="400"></canvas>
+
+  <div class="readings" id="readings"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
