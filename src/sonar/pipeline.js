@@ -49,7 +49,7 @@ export class SonarPipeline {
     const micSource = this.ctx.createMediaStreamSource(stream);
 
     // AudioWorklet for frame capture
-    await this.ctx.audioWorklet.addModule('/src/sonar/processor.worklet.js');
+    await this.ctx.audioWorklet.addModule('/processor.worklet.js');
     this.workletNode = new AudioWorkletNode(this.ctx, 'sonar-processor');
 
     this.workletNode.port.postMessage({
