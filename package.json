@@ -1,0 +1,16 @@
+{
+  "name": "sentry",
+  "version": "1.0.0",
+  "description": "",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "^8.0.8",
+    "vitest": "^4.1.3"
+  }
+}
