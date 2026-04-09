@@ -131,12 +131,10 @@ pipeline.onReading((reading) => {
     } : null,
     state: presence.state,
     sentry: sentry.level,
+    energy: reading.energy ?? 0,
+    peakDev: reading.peakDeviation ?? 0,
+    sigLags: reading.significantLags ?? 0,
   };
-
-  // Store raw spectrum bins (first 80) for debugging
-  if (reading.spectrum) {
-    record._spectrum = Array.from(reading.spectrum.slice(0, 80)).map(v => +v.toFixed(2));
-  }
 
   debugLog.push(record);
   if (debugLog.length > MAX_LOG) debugLog.shift();
@@ -150,11 +148,13 @@ pipeline.onReading((reading) => {
   dashboard.draw(reading, presence.state);
 
   // Update status
+  const e = reading.energy ?? 0;
+  const pd = reading.peakDeviation ?? 0;
   if (reading.ranges.length > 0) {
     const closest = reading.ranges[0];
-    statusEl.textContent = `${closest.range.toFixed(2)}m p=${closest.power.toFixed(0)} | ${presence.state} | L${sentry.level}`;
+    statusEl.textContent = `${closest.range.toFixed(2)}m E=${e} pk=${pd} | ${presence.state} | L${sentry.level}`;
   } else {
-    statusEl.textContent = `-- | ${presence.state} | L${sentry.level}`;
+    statusEl.textContent = `E=${e} pk=${pd} | ${presence.state} | L${sentry.level}`;
   }
 });
 
