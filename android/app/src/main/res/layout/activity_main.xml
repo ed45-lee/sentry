@@ -97,6 +97,10 @@
         <include layout="@layout/card_inference"
             android:id="@+id/card_environment" />
 
+        <!-- Inferred: Magnetic Place -->
+        <include layout="@layout/card_inference"
+            android:id="@+id/card_magnetic" />
+
         <!-- Inferred: Floor Level -->
         <include layout="@layout/card_inference"
             android:id="@+id/card_floor" />

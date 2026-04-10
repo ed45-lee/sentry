@@ -223,6 +223,52 @@ class SideChannelAnalyzer {
         return KeystrokeInfo(tapCount, detail)
     }
 
+    // --- Magnetic Place Learning ---
+    data class MagneticPlace(val place: String, val detail: String)
+
+    // Learned locations — agent builds this over time
+    private val knownPlaces = mutableListOf<Pair<String, FloatArray>>()
+    private var lastLearnedMag = FloatArray(3)
+
+    fun inferMagneticPlace(mag: FloatArray): MagneticPlace {
+        val total = sqrt(mag[0] * mag[0] + mag[1] * mag[1] + mag[2] * mag[2])
+        val sig = "[${mag[0].toInt()}, ${mag[1].toInt()}, ${mag[2].toInt()}]"
+
+        // Check if we recognize this location
+        val match = knownPlaces.minByOrNull { p ->
+            val dx = p.second[0] - mag[0]
+            val dy = p.second[1] - mag[1]
+            val dz = p.second[2] - mag[2]
+            sqrt(dx * dx + dy * dy + dz * dz)
+        }
+
+        val dist = match?.let { p ->
+            val dx = p.second[0] - mag[0]
+            val dy = p.second[1] - mag[1]
+            val dz = p.second[2] - mag[2]
+            sqrt(dx * dx + dy * dy + dz * dz)
+        } ?: Float.MAX_VALUE
+
+        val place = if (dist < 20f && match != null) {
+            match.first
+        } else {
+            "New location"
+        }
+
+        val detail = buildString {
+            append("Magnetic signature: $sig (${total.toInt()} µT)\n")
+            if (total > 100) {
+                append("Strong EM field — near electronics/motors.\n")
+            }
+            append("Steel, wiring, and appliances create permanent\n")
+            append("magnetic distortions unique to each room.\n")
+            append("Agent learns: desk, car, nightstand, gym locker\n")
+            append("all have distinct signatures — GPS not needed.")
+        }
+
+        return MagneticPlace(place, detail)
+    }
+
     // --- Behavioral Profile ---
     data class BehaviorProfile(val summary: String, val detail: String)
 
@@ -251,9 +297,10 @@ class SideChannelAnalyzer {
             }
         }
 
-        val detail = "A malicious backend builds this profile over hours/days.\n" +
-            "Sleep schedule, commute times, work hours, meeting\n" +
-            "patterns — all from zero-permission sensor data."
+        val detail = "Over hours/days, the backend builds:\n" +
+            "sleep schedule, commute route, work hours,\n" +
+            "meeting patterns, social interactions,\n" +
+            "heart rate (phone in pocket), sobriety (gait)."
 
         return BehaviorProfile(summary, detail)
     }

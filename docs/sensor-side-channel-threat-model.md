@@ -142,6 +142,56 @@ These are computed from accelerometer + gyroscope + magnetometer. Same attacks a
 
 ---
 
+## Research-Backed "I Had No Idea" Attacks (Zero Permission)
+
+These are academically demonstrated attacks that exploit zero-permission sensors in ways that most engineers — and most Samsung executives — would never expect.
+
+### The Barometer Can HEAR (Springer, Cybersecurity, 2025)
+
+The BMP5xx MEMS barometer diaphragm responds to acoustic pressure waves from the phone speaker. At just 12.5 Hz sampling, it detects:
+- Whether the speaker is playing audio: **>95% accuracy**
+- Individual screen taps from air displacement: **~100% accuracy**
+
+The barometer is literally a crude microphone that no one thought to protect.
+
+### The Magnetometer Reveals Which App You're Using (DeepMag, PerCom 2018)
+
+Samsung's AMOLED display draws different current per pixel. Different apps have different UI layouts → different current patterns → different electromagnetic fields. The AK09918 magnetometer at 100Hz detects these EM signatures. A CNN trained on magnetometer readings during app launches achieves **98% app identification accuracy**. The attacker knows which apps you use, when, and how often — from the magnetometer alone.
+
+### Ambient Light Sensor Can Reconstruct IMAGES of Your Hands (MIT, Science Advances, 2024)
+
+The phone screen is a controllable light source. The ALS measures reflected light. By displaying known patterns and measuring reflections (partially blocked by the user's hand), MIT researchers reconstructed **32x32 pixel images** of hand gestures. The ALS is a single-pixel camera.
+
+### Ambient Light Sensor Identifies What You're Watching on TV (Schwittmann et al., 2017)
+
+Every video has a unique temporal brightness fingerprint from scene cuts. The phone's ALS captures this fingerprint from **reflected light off the wall** — not even direct line-of-sight. 15 seconds of ALS data → **100% video identification**. A background app silently knows what shows you watch.
+
+### Gyroscope + Accelerometer Clock Skew Bypasses Android's 200Hz Cap (STAG, ASIACCS 2025)
+
+Google capped motion sensors at 200Hz to prevent eavesdropping. Researchers discovered the accel and gyro have independent clocks with ~2.5ms misalignment. By interleaving readings, they reconstruct a virtual 400Hz signal. Speech recognition word error rate: **13%** — better than most eavesdropping attacks before the cap existed.
+
+### Sensor Calibration = Permanent Device ID That Survives Factory Reset (SensorID, IEEE S&P 2019)
+
+Each MEMS sensor has manufacturing imperfections compensated by per-device calibration parameters. These create a **globally unique fingerprint** extractable in <1 second from JavaScript in a browser. Unlike cookies or advertising IDs, this ID **never changes** — not after factory reset, not after OS update. Apple patched in iOS 12.2. Samsung has **not patched**.
+
+### Phone in Pocket = Passive Heart Rate Monitor (Hernandez et al., 2017)
+
+Each heartbeat creates a seismocardiographic impulse (~1-2 mg) that propagates through the body to a phone in a breast pocket. The accelerometer captures beat-to-beat heart rate with **r=0.98 correlation to ECG**. Also detects breathing rate from chest expansion via the gyroscope.
+
+### Phone on Table = Keyboard Spy (sp(iPhone), CCS 2011)
+
+Keystrokes on a physical keyboard transmit vibrations through the desk surface to a phone's accelerometer. ML decodes vibration patterns into text: **up to 80% recovery** of typed content. A phone sitting innocently on a conference table captures everything typed on nearby laptops.
+
+### Your Walk Reveals Your BAC (Suffoletto et al., 2020)
+
+Alcohol intoxication increases lateral sway during walking. The accelerometer captures gait patterns that distinguish drunk from sober: **92% accuracy** at predicting BAC > 0.08% (legal limit). A background app passively monitors your sobriety.
+
+### Indoor Magnetic Fingerprinting = Room-Level Position Without GPS (UbiComp 2013, MDPI 2022)
+
+Steel reinforcement, wiring, elevators, and appliances create permanent magnetic field distortions unique to every indoor location. The magnetometer reads these distortions, matching against a pre-mapped database for **sub-meter indoor positioning**. Unlike Wi-Fi fingerprinting, magnetic fingerprints require zero infrastructure and are stable for years. The Codex insight about "desk vs car mount vs nightstand vs gym locker" is exactly right — each location has a unique magnetic 3-vector that the agent can learn over time.
+
+---
+
 ## Tier 2: Normal Permission Sensors
 
 These require a standard Android permission that an AI agent app would reasonably request.

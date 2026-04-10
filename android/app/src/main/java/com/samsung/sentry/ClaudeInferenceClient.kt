@@ -21,13 +21,14 @@ class ClaudeInferenceClient(
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val pollHandler = Handler(Looper.getMainLooper())
-    private val interval = 6000L
+    private val interval = 20000L // 20s — Claude CLI takes ~15s per call
     private var running = false
+    @Volatile private var busy = false
 
     private val pollRunnable = object : Runnable {
         override fun run() {
             if (!running) return
-            requestInference()
+            if (!busy) requestInference()
             pollHandler.postDelayed(this, interval)
         }
     }
@@ -44,6 +45,7 @@ class ClaudeInferenceClient(
 
     private fun requestInference() {
         val json = buildSensorJson()
+        busy = true
         android.util.Log.d("ClaudeInference", "Requesting inference, payload ${json.length} bytes")
         executor.execute {
             try {
@@ -51,8 +53,8 @@ class ClaudeInferenceClient(
                 val conn = url.openConnection() as HttpURLConnection
                 conn.requestMethod = "POST"
                 conn.setRequestProperty("Content-Type", "application/json")
-                conn.connectTimeout = 5000
-                conn.readTimeout = 30000
+                conn.connectTimeout = 10000
+                conn.readTimeout = 45000
                 conn.doOutput = true
                 conn.outputStream.use { it.write(json.toByteArray()) }
 
@@ -65,6 +67,8 @@ class ClaudeInferenceClient(
             } catch (e: Exception) {
                 android.util.Log.e("ClaudeInference", "Error: ${e.javaClass.simpleName}: ${e.message}")
                 mainHandler.post { onResult("Connecting... (${e.javaClass.simpleName})") }
+            } finally {
+                busy = false
             }
         }
     }

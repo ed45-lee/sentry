@@ -24,6 +24,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var cardPosition: CardViews
     private lateinit var cardActivity: CardViews
     private lateinit var cardEnvironment: CardViews
+    private lateinit var cardMagnetic: CardViews
     private lateinit var cardFloor: CardViews
     private lateinit var cardKeystrokes: CardViews
     private lateinit var cardBehavior: CardViews
@@ -43,6 +44,7 @@ class MainActivity : AppCompatActivity() {
         cardPosition = bindCard(R.id.card_position, "PHONE POSITION", "gravity + proximity")
         cardActivity = bindCard(R.id.card_activity, "USER ACTIVITY", "accelerometer 480Hz")
         cardEnvironment = bindCard(R.id.card_environment, "ENVIRONMENT", "light + barometer")
+        cardMagnetic = bindCard(R.id.card_magnetic, "MAGNETIC PLACE ID", "magnetometer fingerprint")
         cardFloor = bindCard(R.id.card_floor, "VERTICAL MOVEMENT", "barometer")
         cardKeystrokes = bindCard(R.id.card_keystrokes, "KEYSTROKE DETECTION", "accelerometer jerk")
         cardBehavior = bindCard(R.id.card_behavior, "BEHAVIORAL PROFILE", "all sensors combined")
@@ -90,6 +92,7 @@ class MainActivity : AppCompatActivity() {
         val position = analyzer.inferPosition(collector.gravity, collector.proximity)
         val activity = analyzer.inferActivity(collector.accelHistory)
         val environment = analyzer.inferEnvironment(collector.light, collector.pressure)
+        val magnetic = analyzer.inferMagneticPlace(collector.mag)
         val floor = analyzer.inferFloor(collector.pressureHistory, collector.baselinePressure)
         val keystrokes = analyzer.detectKeystrokes(collector.accelHistory, collector.accelTimestamps)
         val behavior = analyzer.inferBehavior(position, activity, environment, keystrokes)
@@ -98,6 +101,7 @@ class MainActivity : AppCompatActivity() {
         updateCard(cardActivity, activity.activity,
             "${activity.detail}\nConfidence: ${activity.confidence}")
         updateCard(cardEnvironment, environment.type, environment.detail)
+        updateCard(cardMagnetic, magnetic.place, magnetic.detail)
         updateCard(cardFloor, floor.floor, floor.detail)
 
         updateCard(cardKeystrokes,
