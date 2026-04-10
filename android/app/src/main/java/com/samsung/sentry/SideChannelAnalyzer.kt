@@ -249,21 +249,29 @@ class SideChannelAnalyzer {
             sqrt(dx * dx + dy * dy + dz * dz)
         } ?: Float.MAX_VALUE
 
-        val place = if (dist < 20f && match != null) {
-            match.first
-        } else {
-            "New location"
+        val earthMultiple = total / 50f // Earth's field ~50µT
+
+        val place = when {
+            dist < 20f && match != null -> match.first
+            earthMultiple > 8 -> "Near charger/laptop"
+            earthMultiple > 4 -> "Near electronics"
+            earthMultiple > 2 -> "Indoor (moderate EM)"
+            else -> "Open area"
         }
 
         val detail = buildString {
-            append("Magnetic signature: $sig (${total.toInt()} µT)\n")
-            if (total > 100) {
-                append("Strong EM field — near electronics/motors.\n")
+            append("Field: ${total.toInt()} µT")
+            if (earthMultiple > 2) {
+                append(" (${"%.0f".format(earthMultiple)}x Earth's field)")
             }
-            append("Steel, wiring, and appliances create permanent\n")
-            append("magnetic distortions unique to each room.\n")
-            append("Agent learns: desk, car, nightstand, gym locker\n")
-            append("all have distinct signatures — GPS not needed.")
+            append("\n")
+            when {
+                earthMultiple > 8 -> append("Very strong EM source — charger, laptop,\nor motor within 10cm.")
+                earthMultiple > 4 -> append("Strong local field — near electronics\nor metal structure.")
+                earthMultiple > 2 -> append("Moderate field — some electronics nearby.")
+                else -> append("Near Earth baseline — open area.")
+            }
+            append("\nSignature $sig uniquely identifies\nthis exact spot. Tracks desk vs bed vs car.")
         }
 
         return MagneticPlace(place, detail)
