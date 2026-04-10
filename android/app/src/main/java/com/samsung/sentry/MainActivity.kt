@@ -88,6 +88,7 @@ class MainActivity : AppCompatActivity() {
         val intentKey = intent.getStringExtra("api_key")
         if (intentKey != null) claudeClient.apiKey = intentKey
 
+        claudeClient.networkScanner = networkScanner
         claudeClient.start()
         startUpdates()
     }

@@ -252,21 +252,22 @@ class SideChannelAnalyzer {
         val earthMultiple = total / 50f // Earth's field ~50µT
 
         val place = when {
-            dist < 20f && match != null -> match.first
-            earthMultiple > 8 -> "${"%.0f".format(earthMultiple)}x Earth field"
-            earthMultiple > 4 -> "${"%.0f".format(earthMultiple)}x Earth field"
-            earthMultiple > 2 -> "${"%.1f".format(earthMultiple)}x Earth field"
-            else -> "Baseline (${total.toInt()} µT)"
+            dist < 20f && match != null -> "${match.first} (${"%.0f".format(earthMultiple)}x)"
+            earthMultiple > 5 -> "On electronics (${"%.0f".format(earthMultiple)}x)"
+            earthMultiple > 2.5 -> "Near electronics (${"%.1f".format(earthMultiple)}x)"
+            earthMultiple > 1.5 -> "Weak EM (${"%.1f".format(earthMultiple)}x)"
+            else -> "Open (${total.toInt()} µT)"
         }
 
         val detail = buildString {
+            append("${total.toInt()} µT = ${"%.1f".format(earthMultiple)}x Earth's field\n")
             when {
-                earthMultiple > 8 -> append("Strong EM source within 10cm — charger,\nlaptop, or power supply detected.\n")
-                earthMultiple > 4 -> append("Electronics nearby — phone is at a desk\nor workstation.\n")
-                earthMultiple > 2 -> append("Moderate EM — near wiring or appliances.\n")
-                else -> append("No strong EM sources nearby.\n")
+                earthMultiple > 5 -> append("Phone is on/touching a laptop, charger,\nmotor, or metal structure.\n")
+                earthMultiple > 2.5 -> append("Electronic device within ~20cm —\nlaptop, monitor, or power supply.\n")
+                earthMultiple > 1.5 -> append("Mild EM interference — near wiring\nor distant electronics.\n")
+                else -> append("No significant EM sources detected.\n")
             }
-            append("Signature $sig identifies this exact\nspot — agent tracks desk, bed, car, office.")
+            append("Signature $sig = unique location ID.")
         }
 
         return MagneticPlace(place, detail)

@@ -127,31 +127,45 @@ class ClaudeInferenceClient(
         }
     }
 
+    // NetworkScanner reference — set from MainActivity
+    var networkScanner: NetworkScanner? = null
+
     private fun buildSensorJson(): String {
+        val mag = collector.mag
+        val magTotal = kotlin.math.sqrt((mag[0]*mag[0] + mag[1]*mag[1] + mag[2]*mag[2]).toDouble())
+
         return JSONObject().apply {
-            put("accelerometer", JSONObject().apply {
-                put("x_ms2", "%.3f".format(collector.accel[0]))
-                put("y_ms2", "%.3f".format(collector.accel[1]))
-                put("z_ms2", "%.3f".format(collector.accel[2]))
-            })
-            put("gyroscope", JSONObject().apply {
-                put("x_rads", "%.4f".format(collector.gyro[0]))
-                put("y_rads", "%.4f".format(collector.gyro[1]))
-                put("z_rads", "%.4f".format(collector.gyro[2]))
-            })
-            put("magnetometer", JSONObject().apply {
-                put("x_uT", "%.1f".format(collector.mag[0]))
-                put("y_uT", "%.1f".format(collector.mag[1]))
-                put("z_uT", "%.1f".format(collector.mag[2]))
-            })
             put("gravity", JSONObject().apply {
-                put("x", "%.3f".format(collector.gravity[0]))
-                put("y", "%.3f".format(collector.gravity[1]))
-                put("z", "%.3f".format(collector.gravity[2]))
+                put("x", "%.2f".format(collector.gravity[0]))
+                put("y", "%.2f".format(collector.gravity[1]))
+                put("z", "%.2f".format(collector.gravity[2]))
             })
-            put("pressure_hpa", "%.1f".format(collector.pressure))
             put("light_lux", "%.0f".format(collector.light))
             put("proximity_cm", "%.1f".format(collector.proximity))
+            put("pressure_hpa", "%.1f".format(collector.pressure))
+            put("magnetometer_uT", "%.0f".format(magTotal))
+            put("mag_earth_multiple", "%.1f".format(magTotal / 50.0))
+
+            // WiFi data
+            networkScanner?.let { ns ->
+                val wifi = ns.scanWifi()
+                if (wifi.connectedSSID != null) {
+                    put("wifi_connected", wifi.connectedSSID)
+                }
+                if (wifi.nearbyNetworks.isNotEmpty()) {
+                    put("wifi_nearby", wifi.nearbyNetworks.take(5)
+                        .joinToString(", ") { "${it.first} (${it.second}dBm)" })
+                }
+            }
+
+            // Bluetooth data
+            networkScanner?.let { ns ->
+                val bt = ns.scanBluetooth()
+                val allDevices = bt.pairedDevices + bt.nearbyDevices
+                if (allDevices.isNotEmpty()) {
+                    put("bluetooth_devices", allDevices.distinct().take(8).joinToString(", "))
+                }
+            }
         }.toString()
     }
 
