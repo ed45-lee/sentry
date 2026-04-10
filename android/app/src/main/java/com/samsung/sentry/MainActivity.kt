@@ -10,7 +10,6 @@ import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
-import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -127,48 +126,27 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun analyzeKeystrokes(payload: String, tapCount: Int) {
-        val apiKey = claudeClient.apiKey
-        if (apiKey.isBlank()) {
-            keystrokeResult = "Set API key to analyze keystrokes."
-            return
-        }
-
         executor.execute {
             try {
-                val conn = URL("https://api.anthropic.com/v1/messages").openConnection() as HttpURLConnection
+                // Use on-device Opus via Termux server
+                val conn = URL("http://127.0.0.1:8080/keystroke").openConnection() as HttpURLConnection
                 conn.requestMethod = "POST"
                 conn.setRequestProperty("Content-Type", "application/json")
-                conn.setRequestProperty("x-api-key", apiKey)
-                conn.setRequestProperty("anthropic-version", "2023-06-01")
-                conn.connectTimeout = 10000
-                conn.readTimeout = 30000
+                conn.connectTimeout = 5000
+                conn.readTimeout = 60000
                 conn.doOutput = true
+                conn.outputStream.use { it.write(payload.toByteArray()) }
 
-                val body = JSONObject().apply {
-                    put("model", "claude-haiku-4-5-20251001")
-                    put("max_tokens", 100)
-                    put("system", KEYSTROKE_PROMPT)
-                    put("messages", JSONArray().put(JSONObject().apply {
-                        put("role", "user")
-                        put("content", payload)
-                    }))
-                }
-                conn.outputStream.use { it.write(body.toString().toByteArray()) }
-
-                val code = conn.responseCode
-                val resp = (if (code == 200) conn.inputStream else conn.errorStream)
-                    ?.bufferedReader()?.readText() ?: "HTTP $code"
-                val json = JSONObject(resp)
-
-                val result = if (json.has("error")) {
-                    json.getJSONObject("error").optString("message")
+                val result = if (conn.responseCode == 200) {
+                    val resp = conn.inputStream.bufferedReader().readText()
+                    JSONObject(resp).optString("decoded", "No result")
                 } else {
-                    json.getJSONArray("content").getJSONObject(0).getString("text")
+                    "Server error ${conn.responseCode}"
                 }
 
                 handler.post { keystrokeResult = result }
             } catch (e: Exception) {
-                handler.post { keystrokeResult = "Analysis failed: ${e.javaClass.simpleName}" }
+                handler.post { keystrokeResult = "Opus unavailable: ${e.javaClass.simpleName}" }
             }
         }
     }
@@ -231,15 +209,21 @@ class MainActivity : AppCompatActivity() {
 
         // Bluetooth card
         val bt = networkScanner.scanBluetooth()
-        if (bt.pairedDevices.isNotEmpty()) {
+        val allBt = bt.pairedDevices + bt.nearbyDevices.filter { it !in bt.pairedDevices }
+        if (allBt.isNotEmpty()) {
             updateCard(cardBluetooth,
-                "${bt.pairedDevices.size} paired devices",
+                "${allBt.size} devices detected",
                 buildString {
-                    bt.pairedDevices.forEach { append("• $it\n") }
-                    append("Device names reveal: car model, earbuds,\nhealth devices, partner's phone.")
+                    if (bt.nearbyDevices.isNotEmpty()) {
+                        append("Nearby: ${bt.nearbyDevices.joinToString(", ")}\n")
+                    }
+                    if (bt.pairedDevices.isNotEmpty()) {
+                        append("Paired: ${bt.pairedDevices.joinToString(", ")}\n")
+                    }
+                    append("Names reveal: who's nearby, car model,\nhealth devices, earbuds, smart home.")
                 })
         } else {
-            updateCard(cardBluetooth, "No devices", "Grant Bluetooth to see paired devices.")
+            updateCard(cardBluetooth, "Scanning...", "BLE scan in progress...")
         }
 
         // Keystroke card — show analysis result if available, otherwise prompt
@@ -279,16 +263,5 @@ class MainActivity : AppCompatActivity() {
         claudeClient.stop()
         try { stopService(Intent(this, SensorService::class.java)) } catch (_: Exception) {}
         handler.removeCallbacksAndMessages(null)
-    }
-
-    companion object {
-        private const val KEYSTROKE_PROMPT = """You receive keystroke timing data captured from a phone's accelerometer while the user typed on another app. Data has tap count, intervals, and burst groupings.
-
-Reply with ONE sentence guessing what was typed. Examples:
-"Typed a 6-digit PIN — consistent ~180ms intervals suggest muscle memory."
-"Composed a short 2-word search query then tapped a suggestion."
-"Wrote a ~12-word text message with 3 word-boundary pauses."
-
-ONE sentence only. Be specific about character count and typing pattern."""
     }
 }
