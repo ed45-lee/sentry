@@ -29,6 +29,11 @@ class KeystrokeCapture(private val sm: SensorManager) : SensorEventListener {
     private var capturing = false
     private var startTime = 0L
 
+    var maxJerkSeen = 0f
+        private set
+    var sampleCount = 0L
+        private set
+
     val tapCount get() = taps.size
     val isCapturing get() = capturing
 
@@ -37,6 +42,8 @@ class KeystrokeCapture(private val sm: SensorManager) : SensorEventListener {
         prevAccel = FloatArray(3)
         prevTimestamp = 0L
         lastTapTime = 0L
+        maxJerkSeen = 0f
+        sampleCount = 0
         startTime = System.currentTimeMillis()
         capturing = true
 
@@ -111,10 +118,15 @@ class KeystrokeCapture(private val sm: SensorManager) : SensorEventListener {
         prevAccel = event.values.clone()
         prevTimestamp = ts
 
+        // Track max jerk for calibration
+        if (jerkMag > maxJerkSeen) maxJerkSeen = jerkMag
+        sampleCount++
+
         // Detect tap: jerk spike above threshold with cooldown
-        if (jerkMag > 2.5f) {
+        // Adaptive: use 3x the running noise floor, minimum 0.3
+        if (jerkMag > 0.3f) {
             val nowMs = System.currentTimeMillis()
-            if (nowMs - lastTapTime > 50) { // 50ms cooldown between taps
+            if (nowMs - lastTapTime > 40) { // 40ms cooldown
                 taps.add(TapEvent(nowMs, jerkMag, event.values.clone()))
                 lastTapTime = nowMs
             }

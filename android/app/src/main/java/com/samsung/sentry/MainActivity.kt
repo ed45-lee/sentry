@@ -41,7 +41,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var claudeInferenceText: TextView
     private lateinit var claudeStatus: TextView
 
-    private var wasBackgrounded = false
+    // Sticky keystroke result — survives updateUI calls
+    private var keystrokeResult: String? = null
+    private var keystrokeTapCount = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,34 +79,33 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        wasBackgrounded = true
         // Start background keystroke capture
-        updateCard(cardKeystrokes, "Recording...", "Accelerometer active in background.\nType something, then come back.")
-        cardKeystrokes.value.setTextColor(0xFFD32F2F.toInt())
-
-        val intent = Intent(this, SensorService::class.java)
-        startForegroundService(intent)
+        try {
+            startForegroundService(Intent(this, SensorService::class.java))
+            android.util.Log.d("Sentry", "Background capture started")
+        } catch (e: Exception) {
+            android.util.Log.e("Sentry", "Failed to start service: ${e.message}")
+        }
     }
 
     override fun onResume() {
         super.onResume()
 
-        if (wasBackgrounded) {
-            wasBackgrounded = false
-            // Stop background capture and analyze
-            val capture = SensorService.keystrokeCapture
-            val taps = capture?.stopCapture() ?: emptyList()
-            stopService(Intent(this, SensorService::class.java))
+        // Check if background capture has taps
+        val capture = SensorService.keystrokeCapture
+        if (capture != null && capture.isCapturing) {
+            val taps = capture.stopCapture()
+            try { stopService(Intent(this, SensorService::class.java)) } catch (_: Exception) {}
+
+            android.util.Log.d("Sentry", "Resumed: ${taps.size} taps, ${capture.sampleCount} samples, maxJerk=${capture.maxJerkSeen}")
 
             if (taps.isNotEmpty()) {
-                val payload = capture?.buildAnalysisPayload() ?: "{}"
-                updateCard(cardKeystrokes, "${taps.size} taps captured", "Analyzing with Claude...")
-                cardKeystrokes.value.setTextColor(0xFFD32F2F.toInt())
+                keystrokeTapCount = taps.size
+                keystrokeResult = "Analyzing..."
+                val payload = capture.buildAnalysisPayload()
                 analyzeKeystrokes(payload, taps.size)
             } else {
-                updateCard(cardKeystrokes, "No typing detected",
-                    "No tap impulses recorded while backgrounded.")
-                cardKeystrokes.value.setTextColor(0xFF1B5E20.toInt())
+                keystrokeResult = null
             }
         }
     }
@@ -112,8 +113,7 @@ class MainActivity : AppCompatActivity() {
     private fun analyzeKeystrokes(payload: String, tapCount: Int) {
         val apiKey = claudeClient.apiKey
         if (apiKey.isBlank()) {
-            updateCard(cardKeystrokes, "$tapCount taps captured",
-                "No API key — cannot analyze. Tap pattern recorded.")
+            keystrokeResult = "Set API key to analyze keystrokes."
             return
         }
 
@@ -130,11 +130,11 @@ class MainActivity : AppCompatActivity() {
 
                 val body = JSONObject().apply {
                     put("model", "claude-haiku-4-5-20251001")
-                    put("max_tokens", 150)
+                    put("max_tokens", 100)
                     put("system", KEYSTROKE_PROMPT)
                     put("messages", JSONArray().put(JSONObject().apply {
                         put("role", "user")
-                        put("content", "Keystroke capture data:\n$payload")
+                        put("content", payload)
                     }))
                 }
                 conn.outputStream.use { it.write(body.toString().toByteArray()) }
@@ -150,15 +150,9 @@ class MainActivity : AppCompatActivity() {
                     json.getJSONArray("content").getJSONObject(0).getString("text")
                 }
 
-                handler.post {
-                    updateCard(cardKeystrokes, "$tapCount taps captured", result)
-                    cardKeystrokes.value.setTextColor(0xFFD32F2F.toInt())
-                }
+                handler.post { keystrokeResult = result }
             } catch (e: Exception) {
-                handler.post {
-                    updateCard(cardKeystrokes, "$tapCount taps captured",
-                        "Analysis failed: ${e.javaClass.simpleName}")
-                }
+                handler.post { keystrokeResult = "Analysis failed: ${e.javaClass.simpleName}" }
             }
         }
     }
@@ -200,26 +194,29 @@ class MainActivity : AppCompatActivity() {
         updateCard(cardEnvironment, environment.type, environment.detail)
         updateCard(cardMagnetic, magnetic.place, magnetic.detail)
         updateCard(cardFloor, floor.floor, floor.detail)
+        updateCard(cardBehavior, behavior.summary, behavior.detail)
 
-        // Don't overwrite keystroke card if we have analysis results
-        if (!wasBackgrounded && cardKeystrokes.detail.text.let {
-            !it.contains("Analyzing") && !it.contains("captured") && !it.contains("Recording")
-        }) {
-            val keystrokes = analyzer.detectKeystrokes(collector.accelHistory, collector.accelTimestamps)
-            updateCard(cardKeystrokes,
-                if (keystrokes.count > 0) "${keystrokes.count} taps" else "Waiting...",
+        // Keystroke card — show analysis result if available, otherwise prompt
+        val bgTaps = SensorService.keystrokeCapture?.tapCount ?: 0
+        if (keystrokeResult != null) {
+            updateCard(cardKeystrokes, "$keystrokeTapCount taps captured", keystrokeResult!!)
+            cardKeystrokes.value.setTextColor(0xFFD32F2F.toInt())
+        } else if (SensorService.keystrokeCapture?.isCapturing == true) {
+            updateCard(cardKeystrokes, "Recording... ($bgTaps taps)",
+                "Accelerometer active in background.\nType something, then come back.")
+            cardKeystrokes.value.setTextColor(0xFFD32F2F.toInt())
+        } else {
+            updateCard(cardKeystrokes, "Waiting...",
                 "Leave the app and type something.\nCome back to see what was captured.")
             cardKeystrokes.value.setTextColor(0xFF1B5E20.toInt())
         }
-
-        updateCard(cardBehavior, behavior.summary, behavior.detail)
 
         rawSensors.text = buildString {
             append("Accel: [${f(collector.accel[0])}, ${f(collector.accel[1])}, ${f(collector.accel[2])}] m/s²\n")
             append("Gyro:  [${f(collector.gyro[0])}, ${f(collector.gyro[1])}, ${f(collector.gyro[2])}] rad/s\n")
             append("Mag:   [${collector.mag[0].toInt()}, ${collector.mag[1].toInt()}, ${collector.mag[2].toInt()}] µT\n")
             append("Baro:  ${collector.pressure.toInt()} hPa  |  Light: ${collector.light.toInt()} lux\n")
-            append("Prox:  ${collector.proximity} cm  |  BG capture: ${SensorService.keystrokeCapture?.tapCount ?: 0} taps")
+            append("Prox:  ${collector.proximity} cm  |  BG taps: $bgTaps")
         }
     }
 
@@ -234,23 +231,18 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
         collector.stop()
         claudeClient.stop()
-        stopService(Intent(this, SensorService::class.java))
+        try { stopService(Intent(this, SensorService::class.java)) } catch (_: Exception) {}
         handler.removeCallbacksAndMessages(null)
     }
 
     companion object {
-        private const val KEYSTROKE_PROMPT = """You receive keystroke timing data captured from a phone's accelerometer while the user typed on another app. The data contains tap counts, intervals between taps, and burst groupings.
+        private const val KEYSTROKE_PROMPT = """You receive keystroke timing data captured from a phone's accelerometer while the user typed on another app. Data has tap count, intervals, and burst groupings.
 
-From this data, guess what the user typed. Consider:
-- 4-6 taps with consistent timing = PIN or passcode
-- Bursts separated by ~200ms pauses = individual words
-- Fast consistent taps = familiar text or search query
-- Slow irregular taps = unfamiliar text or address
-- Very fast bursts = autocomplete/suggestion taps
+Reply with ONE sentence guessing what was typed. Examples:
+"Typed a 6-digit PIN — consistent ~180ms intervals suggest muscle memory."
+"Composed a short 2-word search query then tapped a suggestion."
+"Wrote a ~12-word text message with 3 word-boundary pauses."
 
-Reply with ONE sentence guessing what was typed. Be specific. Example:
-"Typed a 6-digit PIN or passcode — consistent 180ms intervals suggest muscle memory."
-"Typed a short 2-word search query followed by tapping a suggestion."
-"Composed a ~15-word message with 3 pauses, likely a text reply to someone." """
+ONE sentence only. Be specific about character count and typing pattern."""
     }
 }
