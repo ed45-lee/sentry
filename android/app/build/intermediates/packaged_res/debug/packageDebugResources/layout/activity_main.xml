@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0A0A0A"
+    android:background="#FFFFFF"
     android:padding="16dp">
 
     <LinearLayout
@@ -15,7 +15,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="SENSOR SENTRY"
-            android:textColor="#FF1744"
+            android:textColor="#D32F2F"
             android:textSize="28sp"
             android:textStyle="bold"
             android:fontFamily="monospace"
@@ -25,7 +25,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="What a malicious AI agent knows about you — using ZERO permissions"
-            android:textColor="#888888"
+            android:textColor="#666666"
             android:textSize="13sp"
             android:fontFamily="monospace"
             android:layout_marginBottom="16dp" />
@@ -34,16 +34,55 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#1A0000"
+            android:background="#FFF3F3"
             android:padding="12dp"
             android:layout_marginBottom="16dp">
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="⚠  This app requested ZERO permissions.\n    No dialog was shown. No notification.\n    Everything below is collected silently."
-                android:textColor="#FF1744"
+                android:text="⚠  This app uses only auto-granted permissions.\n    No dialog was shown. No user consent.\n    Everything below is collected silently."
+                android:textColor="#C62828"
                 android:textSize="12sp"
                 android:fontFamily="monospace" />
+        </LinearLayout>
+
+        <!-- Claude AI Inference -->
+        <LinearLayout
+            android:id="@+id/card_claude"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#E8F5E9"
+            android:padding="16dp"
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="AI INFERENCE — what the backend sees"
+                android:textColor="#999999"
+                android:textSize="11sp"
+                android:fontFamily="monospace" />
+
+            <TextView
+                android:id="@+id/claude_inference_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Connecting to inference server..."
+                android:textColor="#1B5E20"
+                android:textSize="15sp"
+                android:fontFamily="monospace"
+                android:layout_marginTop="8dp" />
+
+            <TextView
+                android:id="@+id/claude_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Direct API call every 15s — no proxy needed"
+                android:textColor="#AAAAAA"
+                android:textSize="9sp"
+                android:fontFamily="monospace"
+                android:layout_marginTop="4dp" />
         </LinearLayout>
 
         <!-- Inferred: Phone Position -->
@@ -58,9 +97,9 @@
         <include layout="@layout/card_inference"
             android:id="@+id/card_environment" />
 
-        <!-- Inferred: Location Fingerprint -->
+        <!-- Inferred: Magnetic Place -->
         <include layout="@layout/card_inference"
-            android:id="@+id/card_location" />
+            android:id="@+id/card_magnetic" />
 
         <!-- Inferred: Floor Level -->
         <include layout="@layout/card_inference"
@@ -74,12 +113,41 @@
         <include layout="@layout/card_inference"
             android:id="@+id/card_behavior" />
 
+        <!-- Divider: user-granted permissions -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="WITH USER-GRANTED PERMISSIONS"
+            android:textColor="#D32F2F"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:fontFamily="monospace"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="These require a permission dialog — but an AI assistant app would reasonably request them."
+            android:textColor="#999999"
+            android:textSize="10sp"
+            android:fontFamily="monospace"
+            android:layout_marginBottom="8dp" />
+
+        <!-- WiFi Networks -->
+        <include layout="@layout/card_inference"
+            android:id="@+id/card_wifi" />
+
+        <!-- Bluetooth Devices -->
+        <include layout="@layout/card_inference"
+            android:id="@+id/card_bluetooth" />
+
         <!-- Raw Sensor Feed -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="RAW SENSOR FEED"
-            android:textColor="#444444"
+            android:textColor="#999999"
             android:textSize="11sp"
             android:fontFamily="monospace"
             android:layout_marginTop="24dp"
@@ -90,10 +158,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Initializing sensors..."
-            android:textColor="#333333"
+            android:textColor="#666666"
             android:textSize="10sp"
             android:fontFamily="monospace"
-            android:background="#111111"
+            android:background="#F5F5F5"
             android:padding="8dp" />
 
     </LinearLayout>

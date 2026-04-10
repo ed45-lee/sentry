@@ -113,6 +113,35 @@
         <include layout="@layout/card_inference"
             android:id="@+id/card_behavior" />
 
+        <!-- Divider: user-granted permissions -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="WITH USER-GRANTED PERMISSIONS"
+            android:textColor="#D32F2F"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:fontFamily="monospace"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="These require a permission dialog — but an AI assistant app would reasonably request them."
+            android:textColor="#999999"
+            android:textSize="10sp"
+            android:fontFamily="monospace"
+            android:layout_marginBottom="8dp" />
+
+        <!-- WiFi Networks -->
+        <include layout="@layout/card_inference"
+            android:id="@+id/card_wifi" />
+
+        <!-- Bluetooth Devices -->
+        <include layout="@layout/card_inference"
+            android:id="@+id/card_bluetooth" />
+
         <!-- Raw Sensor Feed -->
         <TextView
             android:layout_width="match_parent"

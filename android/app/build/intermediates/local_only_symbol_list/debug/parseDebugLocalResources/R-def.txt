@@ -2,15 +2,20 @@ R_DEF: Internal format may change without notice
 local
 id card_activity
 id card_behavior
+id card_bluetooth
+id card_claude
 id card_detail
 id card_environment
 id card_floor
 id card_keystrokes
 id card_label
-id card_location
+id card_magnetic
 id card_position
 id card_sensor
 id card_value
+id card_wifi
+id claude_inference_text
+id claude_status
 id raw_sensors
 layout activity_main
 layout card_inference

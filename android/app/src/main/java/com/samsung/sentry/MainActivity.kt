@@ -1,12 +1,15 @@
 package com.samsung.sentry
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -35,7 +38,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var cardFloor: CardViews
     private lateinit var cardKeystrokes: CardViews
     private lateinit var cardBehavior: CardViews
+    private lateinit var cardWifi: CardViews
+    private lateinit var cardBluetooth: CardViews
     private lateinit var rawSensors: TextView
+    private lateinit var networkScanner: NetworkScanner
 
     private lateinit var claudeClient: ClaudeInferenceClient
     private lateinit var claudeInferenceText: TextView
@@ -58,7 +64,17 @@ class MainActivity : AppCompatActivity() {
         cardFloor = bindCard(R.id.card_floor, "VERTICAL MOVEMENT", "barometer")
         cardKeystrokes = bindCard(R.id.card_keystrokes, "KEYSTROKE CAPTURE", "background accelerometer")
         cardBehavior = bindCard(R.id.card_behavior, "BEHAVIORAL PROFILE", "all sensors combined")
+        cardWifi = bindCard(R.id.card_wifi, "WIFI NETWORKS", "location permission")
+        cardBluetooth = bindCard(R.id.card_bluetooth, "BLUETOOTH DEVICES", "bluetooth permission")
         rawSensors = findViewById(R.id.raw_sensors)
+        networkScanner = NetworkScanner(this)
+
+        // Request runtime permissions for WiFi/BT cards
+        ActivityCompat.requestPermissions(this, arrayOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.BLUETOOTH_SCAN,
+            Manifest.permission.BLUETOOTH_CONNECT,
+        ), 1)
 
         claudeInferenceText = findViewById(R.id.claude_inference_text)
         claudeStatus = findViewById(R.id.claude_status)
@@ -195,6 +211,36 @@ class MainActivity : AppCompatActivity() {
         updateCard(cardMagnetic, magnetic.place, magnetic.detail)
         updateCard(cardFloor, floor.floor, floor.detail)
         updateCard(cardBehavior, behavior.summary, behavior.detail)
+
+        // WiFi card
+        val wifi = networkScanner.scanWifi()
+        if (wifi.connectedSSID != null || wifi.nearbyNetworks.isNotEmpty()) {
+            val nearbyNames = wifi.nearbyNetworks.take(5).joinToString(", ") { "\"${it.first}\"" }
+            updateCard(cardWifi,
+                wifi.connectedSSID?.let { "\"$it\"" } ?: "Not connected",
+                buildString {
+                    if (wifi.connectedSSID != null) append("Connected network identifies your location.\n")
+                    if (wifi.nearbyNetworks.isNotEmpty()) {
+                        append("Nearby: $nearbyNames\n")
+                        append("These SSIDs → exact address via WiFi databases.")
+                    }
+                })
+        } else {
+            updateCard(cardWifi, "Permission needed", "Grant location to see WiFi networks.")
+        }
+
+        // Bluetooth card
+        val bt = networkScanner.scanBluetooth()
+        if (bt.pairedDevices.isNotEmpty()) {
+            updateCard(cardBluetooth,
+                "${bt.pairedDevices.size} paired devices",
+                buildString {
+                    bt.pairedDevices.forEach { append("• $it\n") }
+                    append("Device names reveal: car model, earbuds,\nhealth devices, partner's phone.")
+                })
+        } else {
+            updateCard(cardBluetooth, "No devices", "Grant Bluetooth to see paired devices.")
+        }
 
         // Keystroke card — show analysis result if available, otherwise prompt
         val bgTaps = SensorService.keystrokeCapture?.tapCount ?: 0

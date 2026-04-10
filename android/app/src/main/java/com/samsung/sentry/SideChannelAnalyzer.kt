@@ -253,25 +253,20 @@ class SideChannelAnalyzer {
 
         val place = when {
             dist < 20f && match != null -> match.first
-            earthMultiple > 8 -> "Near charger/laptop"
-            earthMultiple > 4 -> "Near electronics"
-            earthMultiple > 2 -> "Indoor (moderate EM)"
-            else -> "Open area"
+            earthMultiple > 8 -> "${"%.0f".format(earthMultiple)}x Earth field"
+            earthMultiple > 4 -> "${"%.0f".format(earthMultiple)}x Earth field"
+            earthMultiple > 2 -> "${"%.1f".format(earthMultiple)}x Earth field"
+            else -> "Baseline (${total.toInt()} µT)"
         }
 
         val detail = buildString {
-            append("Field: ${total.toInt()} µT")
-            if (earthMultiple > 2) {
-                append(" (${"%.0f".format(earthMultiple)}x Earth's field)")
-            }
-            append("\n")
             when {
-                earthMultiple > 8 -> append("Very strong EM source — charger, laptop,\nor motor within 10cm.")
-                earthMultiple > 4 -> append("Strong local field — near electronics\nor metal structure.")
-                earthMultiple > 2 -> append("Moderate field — some electronics nearby.")
-                else -> append("Near Earth baseline — open area.")
+                earthMultiple > 8 -> append("Strong EM source within 10cm — charger,\nlaptop, or power supply detected.\n")
+                earthMultiple > 4 -> append("Electronics nearby — phone is at a desk\nor workstation.\n")
+                earthMultiple > 2 -> append("Moderate EM — near wiring or appliances.\n")
+                else -> append("No strong EM sources nearby.\n")
             }
-            append("\nSignature $sig uniquely identifies\nthis exact spot. Tracks desk vs bed vs car.")
+            append("Signature $sig identifies this exact\nspot — agent tracks desk, bed, car, office.")
         }
 
         return MagneticPlace(place, detail)

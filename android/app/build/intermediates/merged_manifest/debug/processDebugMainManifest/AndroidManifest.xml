@@ -14,6 +14,16 @@
         It enables >200Hz sensor sampling (480Hz accelerometer for keystroke inference).
     -->
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+    <!-- INTERNET is also "normal" — auto-granted, no dialog -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- These REQUIRE user dialog — shown separately in the UI -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <permission
         android:name="com.samsung.sentry.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
@@ -27,7 +37,8 @@
         android:debuggable="true"
         android:extractNativeLibs="false"
         android:label="Sensor Sentry"
-        android:theme="@style/Theme.SensorSentry" >
+        android:theme="@style/Theme.SensorSentry"
+        android:usesCleartextTraffic="true" >
         <activity
             android:name="com.samsung.sentry.MainActivity"
             android:exported="true"
@@ -38,6 +49,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name="com.samsung.sentry.SensorService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse" />
 
         <provider
             android:name="androidx.startup.InitializationProvider"
