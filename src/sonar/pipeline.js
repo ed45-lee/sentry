@@ -203,8 +203,8 @@ export class SonarPipeline {
     const energy = sorted[Math.floor(sorted.length / 2)]; // median
 
     // Presence decision: median energy must exceed threshold
-    // Threshold tuned so idle room (with occasional spikes) stays below
-    const presenceDetected = energy > 100;
+    // Idle room: median energy 0-35. Person nearby should push 50+.
+    const presenceDetected = energy > 50;
     const ranges = presenceDetected && peakRange
       ? [{ range: +peakRange.toFixed(3), power: +peakDeviation.toFixed(1) }]
       : [];
