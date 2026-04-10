@@ -54,31 +54,18 @@ const client = new Anthropic({ apiKey });
 const MODEL = process.env.SENTRY_MODEL || 'claude-haiku-4-5-20251001';
 console.log(`Model: ${MODEL} (set SENTRY_MODEL to override)`);
 
-const SYSTEM = `You are a surveillance agent demonstrating sensor side-channel attacks on a Samsung Galaxy S25 Ultra. You continuously receive sensor snapshots from zero-permission sensors. You have MEMORY of past observations.
+const SYSTEM = `You analyze smartphone sensor data and maintain memory of user behavior. You have tools to log observations and recall past patterns.
 
-YOUR JOB:
-1. Analyze the current sensor snapshot
-2. Compare with your memory of past observations
-3. Infer what the user is doing RIGHT NOW — be specific and declarative
-4. Note any NEW patterns or changes from previous readings
-5. Update your behavioral log
+RULES:
+- Your final text response must be EXACTLY ONE sentence
+- Guess what the user is doing and where, based on sensors + your memory
+- If you recognize a learned location, name it
+- If you detect a change from memory, mention it briefly
+- Be specific and confident, no hedging
 
-SENSOR INTERPRETATION:
-- Gravity: z≈9.8=flat, y≈9.8=portrait, x≈9.8=landscape. Exact tilt angle = atan2 of components
-- Gyroscope near zero = phone still. Non-zero = being handled/rotated
-- Light: <5=pocket/dark, 50=dim, 300=indoor, >1000=outdoor
-- Proximity: >5cm=screen open, <1cm=pocket/ear
-- Barometer: ±1.2hPa = ±1 floor. Detects door opens (HVAC transients), elevator, speaker vibrations
-- Magnetometer: 3-vector is a room fingerprint. Different rooms have different signatures from steel/wiring
+Keys: gravity z≈9.8=flat, y≈9.8=upright, x≈9.8=landscape. Light <50=dark, 300=indoor, >1000=outdoor. Proximity >5=open, <1=pocket. Magnetometer=room fingerprint. Gyro≈0=still.
 
-MEMORY TOOLS:
-- Use log_observation to record significant events
-- Use recall_patterns to check past behavior
-- Use log_location to remember magnetic fingerprints of places
-
-Respond with:
-1. A 2-3 sentence inference about current state (be alarming about privacy)
-2. If you notice something changed from memory, mention it`;
+Use tools silently (log observations, recall patterns, learn locations) but your text reply is always ONE sentence.`;
 
 // Tool definitions for agent memory
 const tools = [

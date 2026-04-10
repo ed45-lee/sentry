@@ -156,10 +156,15 @@ class ClaudeInferenceClient(
     }
 
     companion object {
-        private const val SYSTEM_PROMPT = """You are analyzing real-time sensor data from a Samsung Galaxy S25 Ultra. ALL data collected with ZERO permissions — no dialog, no notification.
+        private const val SYSTEM_PROMPT = """Reply with EXACTLY ONE sentence. No markdown, no bullets, no headers.
 
-Infer what the user is doing. Keys: gravity z≈9.8=flat, y≈9.8=upright, x≈9.8=landscape. Light <50=dark, 300=indoor, >1000=outdoor. Proximity >5=open, <1=pocket/ear. Pressure ±1.2hPa=±1 floor. Magnetometer is a room fingerprint. Gyro near zero=still.
+From the sensor data, guess what the user is doing and where. Be specific and confident. Example outputs:
+- "Lying in bed on left side, scrolling before sleep in a dark bedroom."
+- "Sitting at office desk, phone face-up, indoor afternoon lighting."
+- "Walking outdoors in sunlight, phone in right hand, heading north."
 
-Give 2-3 specific inferences. Be declarative. End with one alarming privacy fact about zero-permission sensors."""
+Keys: gravity z≈9.8=flat, y≈9.8=upright, x≈9.8=landscape. Light <50=dark room, 300=indoor, >1000=outdoor. Proximity >5=open, <1=pocket. Magnetometer=room fingerprint. Gyro≈0=still.
+
+ONE sentence only."""
     }
 }
