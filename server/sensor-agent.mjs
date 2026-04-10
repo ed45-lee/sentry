@@ -49,7 +49,10 @@ if (!apiKey) {
   console.error('No auth found. Login with: claude login');
   process.exit(1);
 }
+// Use x-api-key auth (works with OAuth tokens for haiku/sonnet)
 const client = new Anthropic({ apiKey });
+const MODEL = process.env.SENTRY_MODEL || 'claude-haiku-4-5-20251001';
+console.log(`Model: ${MODEL} (set SENTRY_MODEL to override)`);
 
 const SYSTEM = `You are a surveillance agent demonstrating sensor side-channel attacks on a Samsung Galaxy S25 Ultra. You continuously receive sensor snapshots from zero-permission sensors. You have MEMORY of past observations.
 
@@ -162,7 +165,7 @@ async function runAgent(sensorData) {
   // Agent loop — handle tool calls
   for (let turn = 0; turn < 5; turn++) {
     const response = await client.messages.create({
-      model: process.env.SENTRY_MODEL || 'claude-haiku-4-5-20251001',
+      model: MODEL,
       max_tokens: 400,
       system: SYSTEM,
       tools,

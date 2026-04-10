@@ -1,0 +1,57 @@
+{
+  "observations": [
+    {
+      "timestamp": "2026-04-10T07:26:12.636Z"
+    },
+    {
+      "observation": "User in dim indoor environment (37 lux) at 12:26 AM, holding phone in landscape orientation at arm's length (368cm proximity). Gyroscope near zero indicates stationary position. Likely in bed before sleep, browsing/watching content.",
+      "category": "activity",
+      "timestamp": "2024-01-01T00:26:06Z"
+    },
+    {
+      "observation": "User at 12:26 AM in landscape orientation, dim indoor environment (45 lux), phone screen exposed (5cm proximity), stationary position. Magnetic signature [6.7, -25.8, -47.6] indicates NEW LOCATION - not the bedroom.",
+      "timestamp": "2026-04-10T07:26:41.677Z"
+    },
+    {
+      "timestamp": "2026-04-10T12:26:51Z",
+      "category": "activity"
+    },
+    {
+      "observation": "User in unfamiliar location (new magnetic signature [2.6, -29.1, -39.0]) at 12:26 AM. Landscape orientation, stationary position, dim lighting (44 lux), screen exposed. Consistent with late-night device use while horizontal (bed/couch in different room from known bedroom).",
+      "category": "activity",
+      "timestamp": "2026-04-10T12:26:51Z"
+    },
+    {
+      "timestamp": "2026-04-10T07:27:12.445Z"
+    },
+    {
+      "observation": "User actively manipulating Galaxy S25 Ultra at 12:27 AM in known night location (magnetic signature [2.2, -28.2, -37.2]). Gyroscope shows active rotation (x=-0.066, y=-0.240, z=-0.461 rad/s), phone nearly horizontal, dim lighting (46 lux), screen exposed. Transition from stationary to active handling — likely typing, scrolling, or content interaction.",
+      "category": "activity",
+      "timestamp": "2024-01-01T00:27:06Z"
+    },
+    {
+      "timestamp": "2026-04-10T07:27:27.675Z"
+    },
+    {
+      "observation": "User in NEW undocumented location at 12:27 AM. Magnetic signature [15.1, -28.5, -3.3] diverges from all known night locations. Portrait orientation tilted forward, screen exposed (5cm), gentle handling (gyro active but low), dim lighting (45 lux). Indicates late-night mobility between rooms/locations and active device use in unmapped space.",
+      "category": "location",
+      "timestamp": "2024-01-01T00:27:21Z"
+    },
+    {
+      "timestamp": "2026-04-10T07:27:42.816Z"
+    },
+    {
+      "observation": "User actively manipulating Galaxy S25 Ultra at 12:27 AM in FIFTH UNDOCUMENTED LOCATION. Magnetic signature [-3.8, -30.0, -4.0] is new. High gyroscope activity (x=1.967, y=0.953, z=-1.722 rad/s) indicates intense rotation/handling. Tilted forward posture (~48°), screen exposed (5cm proximity), dim lighting (50 lux). Pattern shows late-night mobility through unmapped spaces with active device engagement — potential sensitive activity in undocumented location.",
+      "category": "activity",
+      "timestamp": "2026-04-10T12:27:36Z"
+    }
+  ],
+  "patterns": [],
+  "locationSignatures": {
+    "bedroom": "[-18, -34, 4]",
+    "unknown_night_location": "2.6,-29.1,-39.0",
+    "night_location_room2": "[2.2, -28.2, -37.2]",
+    "new_night_location_3": "[15.1, -28.5, -3.3]",
+    "new_night_location_4": "-3.8,-30.0,-4.0"
+  }
+}
