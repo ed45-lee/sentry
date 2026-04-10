@@ -4,7 +4,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.widget.EditText
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
@@ -30,7 +32,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var cardBehavior: CardViews
     private lateinit var rawSensors: TextView
 
-    // Claude inference
     private lateinit var claudeClient: ClaudeInferenceClient
     private lateinit var claudeInferenceText: TextView
     private lateinit var claudeStatus: TextView
@@ -50,20 +51,56 @@ class MainActivity : AppCompatActivity() {
         cardBehavior = bindCard(R.id.card_behavior, "BEHAVIORAL PROFILE", "all sensors combined")
         rawSensors = findViewById(R.id.raw_sensors)
 
-        // Claude inference UI
         claudeInferenceText = findViewById(R.id.claude_inference_text)
         claudeStatus = findViewById(R.id.claude_status)
 
         collector.start()
 
-        // Start Claude polling
-        claudeClient = ClaudeInferenceClient(collector) { inference ->
-            claudeInferenceText.text = inference
-            claudeStatus.text = "Updated: ${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())}"
-        }
-        claudeClient.start()
+        // Check for API key passed via intent extra (for ADB launch)
+        val intentKey = intent.getStringExtra("api_key")
 
+        claudeClient = ClaudeInferenceClient(this, collector) { inference ->
+            claudeInferenceText.text = inference
+            claudeStatus.text = "Updated: ${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())} | Direct API call"
+        }
+
+        if (intentKey != null) {
+            claudeClient.apiKey = intentKey
+            claudeInferenceText.text = "API key set. Starting inference..."
+        }
+
+        if (claudeClient.apiKey.isBlank()) {
+            showApiKeyDialog()
+        }
+
+        claudeClient.start()
         startUpdates()
+    }
+
+    private fun showApiKeyDialog() {
+        val input = EditText(this).apply {
+            hint = "sk-ant-api03-..."
+            setPadding(48, 32, 48, 32)
+            textSize = 14f
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Anthropic API Key")
+            .setMessage("Enter your API key for Claude inference.\nThe key is stored locally on this device only.\n\nOr launch via ADB:\nam start -n com.samsung.sentry/.MainActivity --es api_key YOUR_KEY")
+            .setView(input)
+            .setPositiveButton("Save") { _, _ ->
+                val key = input.text.toString().trim()
+                if (key.isNotBlank()) {
+                    claudeClient.apiKey = key
+                    claudeInferenceText.text = "API key saved. Starting inference..."
+                }
+            }
+            .setNegativeButton("Skip") { d, _ ->
+                d.dismiss()
+                claudeInferenceText.text = "No API key — inference disabled.\nLocal analysis still running below."
+            }
+            .setCancelable(false)
+            .show()
     }
 
     private fun bindCard(id: Int, label: String, sensor: String): CardViews {

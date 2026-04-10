@@ -78,7 +78,7 @@
                 android:id="@+id/claude_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="POST localhost:8080/analyze every 5s"
+                android:text="Direct API call every 15s — no proxy needed"
                 android:textColor="#AAAAAA"
                 android:textSize="9sp"
                 android:fontFamily="monospace"
