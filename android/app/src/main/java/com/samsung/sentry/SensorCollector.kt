@@ -30,9 +30,6 @@ class SensorCollector(context: Context) : SensorEventListener {
     val accelHistory = ArrayDeque<FloatArray>(500) // last 500 samples
     val accelTimestamps = ArrayDeque<Long>(500)
 
-    // Gyro history for tremor/stress detection
-    val gyroHistory = ArrayDeque<FloatArray>(500)
-
     // Pressure history for floor tracking
     val pressureHistory = ArrayDeque<Float>(100)
     var baselinePressure = 0f // first reading = session baseline
@@ -87,14 +84,7 @@ class SensorCollector(context: Context) : SensorEventListener {
                     }
                 }
             }
-            Sensor.TYPE_GYROSCOPE -> {
-                gyro = event.values.clone()
-                // Track gyro history for tremor/stress analysis
-                synchronized(gyroHistory) {
-                    gyroHistory.addLast(event.values.clone())
-                    if (gyroHistory.size > 500) gyroHistory.removeFirst()
-                }
-            }
+            Sensor.TYPE_GYROSCOPE -> gyro = event.values.clone()
             Sensor.TYPE_MAGNETIC_FIELD -> mag = event.values.clone()
             Sensor.TYPE_PRESSURE -> {
                 pressure = event.values[0]

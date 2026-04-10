@@ -33,7 +33,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var cardEnvironment: CardViews
     private lateinit var cardMagnetic: CardViews
     private lateinit var cardFloor: CardViews
-    private lateinit var cardPhysio: CardViews
     private lateinit var cardKeystrokes: CardViews
     private lateinit var cardBehavior: CardViews
     private lateinit var rawSensors: TextView
@@ -57,7 +56,6 @@ class MainActivity : AppCompatActivity() {
         cardEnvironment = bindCard(R.id.card_environment, "ENVIRONMENT", "light + barometer")
         cardMagnetic = bindCard(R.id.card_magnetic, "MAGNETIC PLACE ID", "magnetometer fingerprint")
         cardFloor = bindCard(R.id.card_floor, "VERTICAL MOVEMENT", "barometer")
-        cardPhysio = bindCard(R.id.card_physio, "STRESS / HEALTH", "gyroscope micro-tremor")
         cardKeystrokes = bindCard(R.id.card_keystrokes, "KEYSTROKE CAPTURE", "background accelerometer")
         cardBehavior = bindCard(R.id.card_behavior, "BEHAVIORAL PROFILE", "all sensors combined")
         rawSensors = findViewById(R.id.raw_sensors)
@@ -77,10 +75,6 @@ class MainActivity : AppCompatActivity() {
 
         claudeClient.start()
         startUpdates()
-
-        findViewById<android.widget.Button>(R.id.btn_calibrate).setOnClickListener {
-            startActivity(Intent(this, CalibrationActivity::class.java))
-        }
     }
 
     override fun onPause() {
@@ -103,18 +97,12 @@ class MainActivity : AppCompatActivity() {
             val taps = capture.stopCapture()
             try { stopService(Intent(this, SensorService::class.java)) } catch (_: Exception) {}
 
-            android.util.Log.d("Sentry", "Resumed: ${taps.size} taps | ${capture.calibrationDump()}")
+            android.util.Log.d("Sentry", "Resumed: ${taps.size} taps, ${capture.sampleCount} samples, maxJerk=${capture.maxJerkSeen}")
 
             if (taps.isNotEmpty()) {
                 keystrokeTapCount = taps.size
-                keystrokeResult = "Analyzing with Opus..."
+                keystrokeResult = "Analyzing..."
                 val payload = capture.buildAnalysisPayload()
-                // Save raw payload to file for calibration analysis
-                try {
-                    val f = java.io.File(getExternalFilesDir(null), "last_keystroke.json")
-                    f.writeText(payload)
-                    android.util.Log.d("Sentry", "Saved keystroke data to ${f.absolutePath}")
-                } catch (_: Exception) {}
                 analyzeKeystrokes(payload, taps.size)
             } else {
                 keystrokeResult = null
@@ -123,61 +111,50 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun analyzeKeystrokes(payload: String, tapCount: Int) {
+        val apiKey = claudeClient.apiKey
+        if (apiKey.isBlank()) {
+            keystrokeResult = "Set API key to analyze keystrokes."
+            return
+        }
+
         executor.execute {
             try {
-                val result = tryHaikuDirect(payload)
-                handler.post { keystrokeResult = result ?: "Decoding failed" }
+                val conn = URL("https://api.anthropic.com/v1/messages").openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.setRequestProperty("x-api-key", apiKey)
+                conn.setRequestProperty("anthropic-version", "2023-06-01")
+                conn.connectTimeout = 10000
+                conn.readTimeout = 30000
+                conn.doOutput = true
+
+                val body = JSONObject().apply {
+                    put("model", "claude-haiku-4-5-20251001")
+                    put("max_tokens", 100)
+                    put("system", KEYSTROKE_PROMPT)
+                    put("messages", JSONArray().put(JSONObject().apply {
+                        put("role", "user")
+                        put("content", payload)
+                    }))
+                }
+                conn.outputStream.use { it.write(body.toString().toByteArray()) }
+
+                val code = conn.responseCode
+                val resp = (if (code == 200) conn.inputStream else conn.errorStream)
+                    ?.bufferedReader()?.readText() ?: "HTTP $code"
+                val json = JSONObject(resp)
+
+                val result = if (json.has("error")) {
+                    json.getJSONObject("error").optString("message")
+                } else {
+                    json.getJSONArray("content").getJSONObject(0).getString("text")
+                }
+
+                handler.post { keystrokeResult = result }
             } catch (e: Exception) {
                 handler.post { keystrokeResult = "Analysis failed: ${e.javaClass.simpleName}" }
             }
         }
-    }
-
-    /** Opus via CLI proxy at localhost:8081 */
-    private fun tryOpusProxy(payload: String): String? {
-        return try {
-            val conn = URL("http://127.0.0.1:8081/decode").openConnection() as HttpURLConnection
-            conn.requestMethod = "POST"
-            conn.setRequestProperty("Content-Type", "application/json")
-            conn.connectTimeout = 3000
-            conn.readTimeout = 60000
-            conn.doOutput = true
-            conn.outputStream.use { it.write(payload.toByteArray()) }
-            if (conn.responseCode == 200) {
-                val resp = conn.inputStream.bufferedReader().readText()
-                JSONObject(resp).optString("decoded", null)
-            } else null
-        } catch (e: Exception) { null }
-    }
-
-    /** Haiku via direct API (fallback) */
-    private fun tryHaikuDirect(payload: String): String? {
-        val apiKey = claudeClient.apiKey
-        if (apiKey.isBlank()) return "Set API key or run keystroke-proxy.mjs"
-        val conn = URL("https://api.anthropic.com/v1/messages").openConnection() as HttpURLConnection
-        conn.requestMethod = "POST"
-        conn.setRequestProperty("Content-Type", "application/json")
-        conn.setRequestProperty("x-api-key", apiKey)
-        conn.setRequestProperty("anthropic-version", "2023-06-01")
-        conn.connectTimeout = 10000
-        conn.readTimeout = 30000
-        conn.doOutput = true
-        val body = JSONObject().apply {
-            put("model", "claude-haiku-4-5-20251001")
-            put("max_tokens", 50)
-            put("temperature", 0)
-            put("system", KEYSTROKE_PROMPT)
-            put("messages", JSONArray().put(JSONObject().apply {
-                put("role", "user")
-                put("content", payload)
-            }))
-        }
-        conn.outputStream.use { it.write(body.toString().toByteArray()) }
-        val resp = (if (conn.responseCode == 200) conn.inputStream else conn.errorStream)
-            ?.bufferedReader()?.readText() ?: return null
-        val json = JSONObject(resp)
-        return if (json.has("error")) null
-        else json.getJSONArray("content").getJSONObject(0).getString("text")
     }
 
     private fun bindCard(id: Int, label: String, sensor: String): CardViews {
@@ -217,10 +194,6 @@ class MainActivity : AppCompatActivity() {
         updateCard(cardEnvironment, environment.type, environment.detail)
         updateCard(cardMagnetic, magnetic.place, magnetic.detail)
         updateCard(cardFloor, floor.floor, floor.detail)
-
-        val physio = analyzer.inferPhysioState(collector.gyroHistory)
-        updateCard(cardPhysio, physio.state, physio.detail)
-
         updateCard(cardBehavior, behavior.summary, behavior.detail)
 
         // Keystroke card — show analysis result if available, otherwise prompt
@@ -263,16 +236,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val KEYSTROKE_PROMPT = """You analyze keystroke timing captured from a phone accelerometer. You cannot decode individual keys, but you CAN determine: tap count, typing speed, number of words (from pause patterns), and whether it's a PIN, search, message, or password.
+        private const val KEYSTROKE_PROMPT = """You receive keystroke timing data captured from a phone's accelerometer while the user typed on another app. Data has tap count, intervals, and burst groupings.
 
-From intervals_ms: gaps >800ms = between words, gaps <200ms = fast typing within a word.
+Reply with ONE sentence guessing what was typed. Examples:
+"Typed a 6-digit PIN — consistent ~180ms intervals suggest muscle memory."
+"Composed a short 2-word search query then tapped a suggestion."
+"Wrote a ~12-word text message with 3 word-boundary pauses."
 
-Reply with exactly ONE short sentence describing what was typed. Examples:
-"5-word casual message typed at 40 WPM, likely a text reply"
-"6-digit PIN entered with consistent rhythm"
-"3-word search query typed quickly"
-"Short password with mixed fast and slow sections"
-
-ONE sentence. No reasoning."""
+ONE sentence only. Be specific about character count and typing pattern."""
     }
 }

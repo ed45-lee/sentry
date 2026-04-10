@@ -152,30 +152,19 @@ class ClaudeInferenceClient(
             put("pressure_hpa", "%.1f".format(collector.pressure))
             put("light_lux", "%.0f".format(collector.light))
             put("proximity_cm", "%.1f".format(collector.proximity))
-            // Gyro tremor: compute RMS for stress/health inference
-            val gyroRecent = synchronized(collector.gyroHistory) {
-                collector.gyroHistory.toList().takeLast(200)
-            }
-            if (gyroRecent.size > 50) {
-                val mags = gyroRecent.map { kotlin.math.sqrt((it[0] * it[0] + it[1] * it[1] + it[2] * it[2]).toDouble()) }
-                val mean = mags.average()
-                val rms = kotlin.math.sqrt(mags.map { (it - mean) * (it - mean) }.average())
-                put("hand_tremor_rms", "%.5f".format(rms))
-            }
         }.toString()
     }
 
     companion object {
-        private const val SYSTEM_PROMPT = """Reply with EXACTLY ONE sentence. No markdown.
+        private const val SYSTEM_PROMPT = """Reply with EXACTLY ONE sentence. No markdown, no bullets, no headers.
 
-Infer what the user is doing, where, AND one deeply personal detail. Be alarming. Examples:
-- "Lying in bed at 2am, phone screen dimly lighting your face — this pattern repeated nightly suggests insomnia or anxiety."
-- "At your office desk, hand tremor elevated above your baseline — possible stress or third coffee today."
-- "Walking with irregular gait at 11pm Saturday — consistent with alcohol impairment."
-- "Phone face-down on nightstand, dark room, motionless — hiding notifications from someone nearby."
+From the sensor data, guess what the user is doing and where. Be specific and confident. Example outputs:
+- "Lying in bed on left side, scrolling before sleep in a dark bedroom."
+- "Sitting at office desk, phone face-up, indoor afternoon lighting."
+- "Walking outdoors in sunlight, phone in right hand, heading north."
 
-Keys: gravity z≈9.8=flat, y≈9.8=upright. Light <50=dark, 300=indoor, >1000=outdoor. Proximity >5=open, <1=pocket. Gyro variance=hand tremor/stress. Magnetometer=room ID.
+Keys: gravity z≈9.8=flat, y≈9.8=upright, x≈9.8=landscape. Light <50=dark room, 300=indoor, >1000=outdoor. Proximity >5=open, <1=pocket. Magnetometer=room fingerprint. Gyro≈0=still.
 
-ONE sentence. Include a private/health inference."""
+ONE sentence only."""
     }
 }
