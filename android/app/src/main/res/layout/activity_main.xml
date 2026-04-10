@@ -105,6 +105,10 @@
         <include layout="@layout/card_inference"
             android:id="@+id/card_floor" />
 
+        <!-- Inferred: Physiological State -->
+        <include layout="@layout/card_inference"
+            android:id="@+id/card_physio" />
+
         <!-- Inferred: Keystroke Detection -->
         <include layout="@layout/card_inference"
             android:id="@+id/card_keystrokes" />
@@ -134,6 +138,16 @@
             android:fontFamily="monospace"
             android:background="#F5F5F5"
             android:padding="8dp" />
+
+        <Button
+            android:id="@+id/btn_calibrate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Calibrate Keystrokes (a–z)"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#D32F2F"
+            android:fontFamily="monospace"
+            android:layout_marginTop="16dp" />
 
     </LinearLayout>
 </ScrollView>

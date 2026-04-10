@@ -269,6 +269,65 @@ class SideChannelAnalyzer {
         return MagneticPlace(place, detail)
     }
 
+    // --- Physiological State (from gyroscope micro-tremor) ---
+    data class PhysioState(val state: String, val detail: String)
+
+    fun inferPhysioState(gyroHistory: ArrayDeque<FloatArray>): PhysioState {
+        if (gyroHistory.size < 100) return PhysioState("Collecting...", "Need more gyroscope data")
+
+        val recent = synchronized(gyroHistory) { gyroHistory.toList().takeLast(300) }
+
+        // Compute gyroscope magnitude variance — hand tremor indicator
+        val mags = recent.map { sqrt(it[0] * it[0] + it[1] * it[1] + it[2] * it[2]).toDouble() }
+        val mean = mags.average()
+        val variance = mags.map { (it - mean) * (it - mean) }.average()
+        val tremor = sqrt(variance) // RMS tremor amplitude
+
+        // Physiological tremor: 8-12 Hz normal, amplitude indicates state
+        // Resting tremor <0.01 rad/s RMS = calm
+        // 0.01-0.03 = normal activity
+        // 0.03-0.08 = elevated (stress, caffeine, fatigue)
+        // >0.08 = high tremor (anxiety, intoxication, medical condition)
+
+        val state: String
+        val detail: String
+
+        when {
+            tremor < 0.005 -> {
+                state = "Phone on surface"
+                detail = "No hand tremor — phone not being held.\n" +
+                    "Tremor analysis requires phone in hand."
+            }
+            tremor < 0.015 -> {
+                state = "Calm / relaxed"
+                detail = "Hand tremor: ${"%.4f".format(tremor)} rad/s RMS\n" +
+                    "Low physiological tremor — relaxed state.\n" +
+                    "Baseline for this user's normal."
+            }
+            tremor < 0.04 -> {
+                state = "Normal / alert"
+                detail = "Hand tremor: ${"%.4f".format(tremor)} rad/s RMS\n" +
+                    "Normal physiological tremor — active, alert.\n" +
+                    "Possibly recent caffeine intake."
+            }
+            tremor < 0.08 -> {
+                state = "Elevated"
+                detail = "Hand tremor: ${"%.4f".format(tremor)} rad/s RMS\n" +
+                    "Above normal — stress, anxiety, fatigue,\n" +
+                    "or stimulant use. Trackable over time."
+            }
+            else -> {
+                state = "High tremor"
+                detail = "Hand tremor: ${"%.4f".format(tremor)} rad/s RMS\n" +
+                    "Significantly elevated — possible anxiety,\n" +
+                    "intoxication, or medical condition.\n" +
+                    "Over weeks: detects neurological changes."
+            }
+        }
+
+        return PhysioState(state, detail)
+    }
+
     // --- Behavioral Profile ---
     data class BehaviorProfile(val summary: String, val detail: String)
 
@@ -297,10 +356,11 @@ class SideChannelAnalyzer {
             }
         }
 
-        val detail = "Over hours/days, the backend builds:\n" +
-            "sleep schedule, commute route, work hours,\n" +
-            "meeting patterns, social interactions,\n" +
-            "heart rate (phone in pocket), sobriety (gait)."
+        val detail = "Over hours/days a malicious backend builds:\n" +
+            "sleep schedule, depression indicators,\n" +
+            "intoxication patterns (Fri/Sat gait),\n" +
+            "pregnancy (gait shift), relationship\n" +
+            "status (phone face-down at night)."
 
         return BehaviorProfile(summary, detail)
     }

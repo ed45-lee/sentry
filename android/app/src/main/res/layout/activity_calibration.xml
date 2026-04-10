@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#FFFFFF"
+    android:padding="24dp"
+    android:gravity="center_horizontal">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="KEYSTROKE CALIBRATION"
+        android:textColor="#D32F2F"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:layout_marginBottom="8dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Type each letter shown below on the keyboard.\nThis records the accelerometer signature per key."
+        android:textColor="#666666"
+        android:textSize="13sp"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:layout_marginBottom="32dp" />
+
+    <!-- Big letter prompt -->
+    <TextView
+        android:id="@+id/prompt_letter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="A"
+        android:textColor="#1B5E20"
+        android:textSize="96sp"
+        android:textStyle="bold"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:layout_marginBottom="16dp" />
+
+    <TextView
+        android:id="@+id/calibration_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Type 'a' — 1 / 26"
+        android:textColor="#999999"
+        android:textSize="14sp"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:layout_marginBottom="24dp" />
+
+    <!-- Hidden input field to capture keyboard input -->
+    <EditText
+        android:id="@+id/calibration_input"
+        android:layout_width="1dp"
+        android:layout_height="1dp"
+        android:inputType="textNoSuggestions|textVisiblePassword"
+        android:imeOptions="flagNoExtractUi|flagNoFullscreen"
+        android:importantForAutofill="no"
+        android:alpha="0" />
+
+</LinearLayout>
