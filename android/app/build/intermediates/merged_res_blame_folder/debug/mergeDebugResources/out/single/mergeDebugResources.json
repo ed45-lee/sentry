@@ -1,0 +1,10 @@
+[
+    {
+        "merged": "com.samsung.sentry.app-debug-32:/layout_card_inference.xml.flat",
+        "source": "com.samsung.sentry.app-main-34:/layout/card_inference.xml"
+    },
+    {
+        "merged": "com.samsung.sentry.app-debug-32:/layout_activity_main.xml.flat",
+        "source": "com.samsung.sentry.app-main-34:/layout/activity_main.xml"
+    }
+]

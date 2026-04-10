@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0A0A0A"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Header -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="SENSOR SENTRY"
+            android:textColor="#FF1744"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:fontFamily="monospace"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="What a malicious AI agent knows about you — using ZERO permissions"
+            android:textColor="#888888"
+            android:textSize="13sp"
+            android:fontFamily="monospace"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Permission Banner -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#1A0000"
+            android:padding="12dp"
+            android:layout_marginBottom="16dp">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="⚠  This app requested ZERO permissions.\n    No dialog was shown. No notification.\n    Everything below is collected silently."
+                android:textColor="#FF1744"
+                android:textSize="12sp"
+                android:fontFamily="monospace" />
+        </LinearLayout>
+
+        <!-- Inferred: Phone Position -->
+        <include layout="@layout/card_inference"
+            android:id="@+id/card_position" />
+
+        <!-- Inferred: User Activity -->
+        <include layout="@layout/card_inference"
+            android:id="@+id/card_activity" />
+
+        <!-- Inferred: Environment -->
+        <include layout="@layout/card_inference"
+            android:id="@+id/card_environment" />
+
+        <!-- Inferred: Location Fingerprint -->
+        <include layout="@layout/card_inference"
+            android:id="@+id/card_location" />
+
+        <!-- Inferred: Floor Level -->
+        <include layout="@layout/card_inference"
+            android:id="@+id/card_floor" />
+
+        <!-- Inferred: Keystroke Detection -->
+        <include layout="@layout/card_inference"
+            android:id="@+id/card_keystrokes" />
+
+        <!-- Inferred: Behavioral Profile -->
+        <include layout="@layout/card_inference"
+            android:id="@+id/card_behavior" />
+
+        <!-- Raw Sensor Feed -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="RAW SENSOR FEED"
+            android:textColor="#444444"
+            android:textSize="11sp"
+            android:fontFamily="monospace"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/raw_sensors"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Initializing sensors..."
+            android:textColor="#333333"
+            android:textSize="10sp"
+            android:fontFamily="monospace"
+            android:background="#111111"
+            android:padding="8dp" />
+
+    </LinearLayout>
+</ScrollView>
