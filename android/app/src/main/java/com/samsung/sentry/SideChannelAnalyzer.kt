@@ -146,60 +146,33 @@ class SideChannelAnalyzer {
         )
     }
 
-    // --- Magnetic Location Fingerprint ---
-    data class LocationFingerprint(val signature: String, val detail: String)
-
-    fun inferLocation(mag: FloatArray): LocationFingerprint {
-        val mx = mag[0]; val my = mag[1]; val mz = mag[2]
-        val total = sqrt(mx * mx + my * my + mz * mz)
-
-        val sig = "[${mx.toInt()}, ${my.toInt()}, ${mz.toInt()}]"
-
-        val detail = buildString {
-            append("Field strength: ${total.toInt()} µT\n")
-            if (total > 100) {
-                append("Strong local field — near electronics, steel structure, or motor.\n")
-                append("This 3D vector uniquely identifies this room/desk position.")
-            } else if (total > 60) {
-                append("Moderate field — some local magnetic sources nearby.\n")
-                append("Combined with floor level → indoor position to ~3m accuracy.")
-            } else {
-                append("Near Earth baseline — open area, minimal interference.\n")
-                append("Heading: ${Math.toDegrees(atan2(my.toDouble(), mx.toDouble())).toInt()}° from magnetic north.")
-            }
-        }
-
-        return LocationFingerprint(sig, detail)
-    }
-
-    // --- Floor Level ---
+    // --- Floor Level (relative tracking) ---
     data class FloorInfo(val floor: String, val detail: String)
 
-    fun inferFloor(pressureHistory: ArrayDeque<Float>): FloorInfo {
-        if (pressureHistory.isEmpty()) return FloorInfo("—", "No barometer data")
+    fun inferFloor(pressureHistory: ArrayDeque<Float>, baselinePressure: Float): FloorInfo {
+        if (pressureHistory.isEmpty() || baselinePressure == 0f)
+            return FloorInfo("—", "No barometer data")
 
         val current = pressureHistory.last()
-        // Sea-level reference ~1013.25 hPa, ~1.2 hPa per floor (~3m)
-        val approxAltitude = (1013.25f - current) * 8.43f // rough m above sea level
-        val approxFloor = (approxAltitude / 3f).toInt()
+        val deltaHpa = baselinePressure - current // positive = went up
+        val floorsChanged = deltaHpa / 1.2f
 
-        // Check for elevator: rapid pressure change
+        val value = when {
+            abs(floorsChanged) < 0.3f -> "No change"
+            floorsChanged > 0 -> "+${"%.0f".format(floorsChanged)} floor(s) up"
+            else -> "${"%.0f".format(floorsChanged)} floor(s) down"
+        }
+
         val detail = buildString {
-            append("Pressure: ${current.toInt()} hPa\n")
-            append("Est. altitude: ${approxAltitude.toInt()}m above sea level\n")
-            if (pressureHistory.size > 10) {
-                val oldest = pressureHistory.first()
-                val delta = current - oldest
-                if (abs(delta) > 0.5f) {
-                    val floors = (delta / 1.2f)
-                    append("▲ Moved ${abs(floors).toInt()} floor(s) ${if (delta < 0) "UP" else "DOWN"} recently")
-                } else {
-                    append("Stable — no vertical movement")
-                }
+            append("Pressure: ${current.toInt()} hPa (baseline: ${baselinePressure.toInt()} hPa)\n")
+            if (abs(deltaHpa) > 0.5f) {
+                append("Vertical movement detected — can track elevator use,\nstairwell traversal, and building floor transitions.")
+            } else {
+                append("Stable — no vertical movement.\nPressure changes of ~1.2 hPa = 1 floor (~3m).")
             }
         }
 
-        return FloorInfo("~Floor $approxFloor", detail)
+        return FloorInfo(value, detail)
     }
 
     // --- Keystroke Detection ---

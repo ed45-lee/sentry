@@ -32,6 +32,7 @@ class SensorCollector(context: Context) : SensorEventListener {
 
     // Pressure history for floor tracking
     val pressureHistory = ArrayDeque<Float>(100)
+    var baselinePressure = 0f // first reading = session baseline
 
     var sensorCount = 0
     var availableSensors = mutableListOf<String>()
@@ -87,6 +88,7 @@ class SensorCollector(context: Context) : SensorEventListener {
             Sensor.TYPE_MAGNETIC_FIELD -> mag = event.values.clone()
             Sensor.TYPE_PRESSURE -> {
                 pressure = event.values[0]
+                if (baselinePressure == 0f) baselinePressure = pressure
                 pressureHistory.addLast(pressure)
                 if (pressureHistory.size > 100) pressureHistory.removeFirst()
             }

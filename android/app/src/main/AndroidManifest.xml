@@ -7,9 +7,12 @@
         It enables >200Hz sensor sampling (480Hz accelerometer for keystroke inference).
     -->
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+    <!-- INTERNET is also "normal" — auto-granted, no dialog -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="false"
+        android:usesCleartextTraffic="true"
         android:label="Sensor Sentry"
         android:theme="@style/Theme.SensorSentry">
         <activity
